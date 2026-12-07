@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agentic RL dashboard</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/data.js" defer></script>
+  <script src="js/ui.js" defer></script>
+  <script src="js/frameworks.js" defer></script>
+  <script src="js/loop.js" defer></script>
+  <script src="js/breakdown.js" defer></script>
+  <script src="js/compare.js" defer></script>
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="wrap">
+      <div class="brand">[Site name]<small>Agentic RL frameworks on AMD Instinct</small></div>
+      <nav class="tabs" role="tablist" aria-label="Pages">
+        <button role="tab" id="tab-overview" aria-controls="overview" aria-selected="true">Overview</button>
+        <button role="tab" id="tab-run" aria-controls="run" aria-selected="false" tabindex="-1">Run performance</button>
+        <button role="tab" id="tab-frameworks" aria-controls="frameworks" aria-selected="false" tabindex="-1">All frameworks</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Shown on every page. Framework cards are filled in by js/frameworks.js -->
+  <aside class="perf-strip" aria-label="Latest baseline">
+    <div class="wrap" id="perf-strip">
+      <div class="perf-head"><b>Latest baseline</b>Same config for every framework<br>[model] · [task] · [N nodes]</div>
+    </div>
+  </aside>
+
+  <main class="wrap">
+
+    <!-- ============ Overview ============ -->
+    <section id="overview" role="tabpanel" aria-labelledby="tab-overview">
+
+      <div class="section intro">
+        <div>
+          <h1>[Headline: what this site is]</h1>
+          <div class="lines"><span></span><span></span><span></span><span></span></div>
+          <p class="note"><b>Intro.</b> Two or three sentences: which frameworks we run, on what hardware, and why. Link to the two dashboards.</p>
+        </div>
+        <div class="scope">
+          <h3>Where this sits in the model lifecycle</h3>
+          <ol>
+            <li>Pretraining</li>
+            <li>SFT (provides the starting checkpoint)</li>
+            <li class="current">Agentic RL (this site)</li>
+            <li>On-policy distillation</li>
+            <li>Deployment</li>
+          </ol>
+        </div>
+      </div>
+
+      <section class="section" aria-labelledby="loop-title">
+        <div class="section-head">
+          <div>
+            <h2 id="loop-title">How an agentic RL step works</h2>
+            <p class="note"><b>Animation 1.</b> One token travels around the loop. Click a component to see what it does and how each framework implements it.</p>
+          </div>
+        </div>
+
+        <div class="stage" id="loop">
+          <div class="stage-bar">
+            <div class="segmented" role="group" aria-label="Loop mode" data-control="mode">
+              <button type="button" aria-pressed="true" data-value="sync">Synchronous</button>
+              <button type="button" aria-pressed="false" data-value="async">Asynchronous</button>
+            </div>
+            <button type="button" class="btn" data-control="pause">Pause animation</button>
+          </div>
+
+          <svg class="loop" viewBox="0 0 1000 330" role="img" aria-label="Agentic RL loop: rollout, environment, reward, trainer, weight sync">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z"/>
+              </marker>
+            </defs>
+
+            <path class="loop-edge" d="M210,105 L300,105" marker-end="url(#arrow)"/>
+            <path class="loop-edge dashed" d="M300,145 L210,145" marker-end="url(#arrow)"/>
+            <path class="loop-edge" d="M470,125 L540,125" marker-end="url(#arrow)"/>
+            <path class="loop-edge" d="M710,125 L780,125" marker-end="url(#arrow)"/>
+            <path class="loop-edge" id="loop-sync-edge" d="M870,165 L870,270 L120,270 L120,170" marker-end="url(#arrow)"/>
+            <text class="loop-caption" x="255" y="172" text-anchor="middle">multi-turn</text>
+            <text class="loop-caption" x="495" y="318" text-anchor="middle">updated weights pushed back to the rollout engine</text>
+
+            <g class="loop-node" data-phase="0" tabindex="0" role="button" aria-label="Rollout">
+              <rect x="30" y="80" width="180" height="90"/>
+              <text x="120" y="118" text-anchor="middle" font-size="15" font-weight="600">1  Rollout</text>
+              <text x="120" y="140" text-anchor="middle" font-size="12">[inference engine]</text>
+            </g>
+            <g class="loop-node" data-phase="1" tabindex="0" role="button" aria-label="Environment">
+              <rect x="300" y="80" width="170" height="90"/>
+              <text x="385" y="118" text-anchor="middle" font-size="15" font-weight="600">2  Environment</text>
+              <text x="385" y="140" text-anchor="middle" font-size="12">[tools · sandbox]</text>
+            </g>
+            <g class="loop-node" data-phase="2" tabindex="0" role="button" aria-label="Reward">
+              <rect x="540" y="80" width="170" height="90"/>
+              <text x="625" y="118" text-anchor="middle" font-size="15" font-weight="600">3  Reward</text>
+              <text x="625" y="140" text-anchor="middle" font-size="12">[verifier · RM · teacher]</text>
+            </g>
+            <g class="loop-node" data-phase="3" tabindex="0" role="button" aria-label="Trainer">
+              <rect x="780" y="80" width="180" height="90"/>
+              <text x="870" y="118" text-anchor="middle" font-size="15" font-weight="600">4  Trainer</text>
+              <text x="870" y="140" text-anchor="middle" font-size="12">[parallelism · optimizer]</text>
+            </g>
+            <g class="loop-node" data-phase="4" tabindex="0" role="button" aria-label="Weight sync">
+              <rect x="420" y="245" width="150" height="50"/>
+              <text x="495" y="275" text-anchor="middle" font-size="14" font-weight="600">5  Weight sync</text>
+            </g>
+
+            <circle r="8">
+              <animateMotion id="loop-token" dur="7s" repeatCount="indefinite"
+                path="M120,125 L385,125 L625,125 L870,125 L870,270 L120,270 Z"/>
+            </circle>
+          </svg>
+
+          <div class="loop-detail" aria-live="polite">
+            <div>
+              <h3 data-slot="title"></h3>
+              <p class="note">Runs on: <span data-slot="device"></span></p>
+            </div>
+            <div>
+              <div class="lines"><span></span><span></span></div>
+              <p class="note"><b>Contents:</b> what this phase does, what it costs (typical share of step time), and one line per framework on how it's implemented.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="breakdown-title">
+        <div class="section-head">
+          <div>
+            <h2 id="breakdown-title">How we break down a run</h2>
+            <p class="note"><b>Animation 2.</b> A playhead records each step phase by phase, the steps roll up into one average, then every framework lines up on the same bar.</p>
+          </div>
+        </div>
+
+        <div class="stage" id="breakdown">
+          <div class="stage-bar">
+            <ol class="stepper" aria-label="Animation stages">
+              <li>Record every step</li>
+              <li>Average over the run</li>
+              <li>Line up frameworks</li>
+            </ol>
+            <button type="button" class="btn" data-control="replay">Replay</button>
+          </div>
+
+          <div class="stage-part">
+            <div class="timeline">
+              <div class="timeline-labels"><span></span><span>Phase</span><span>GPU busy</span><span>CPU busy</span></div>
+              <div class="timeline-body">
+                <div class="timeline-steps"></div>
+                <div class="lane phases"></div>
+                <div class="lane gpu"></div>
+                <div class="lane cpu"></div>
+                <div class="callout"></div>
+                <div class="timeline-mask"></div>
+                <div class="timeline-playhead"></div>
+              </div>
+            </div>
+            <p class="note">Source <span class="src">metrics.jsonl</span> phase timestamps and <span class="src">system.jsonl</span> utilization on one time axis.</p>
+          </div>
+
+          <div class="stage-part">
+            <div class="bar-row top">
+              <span class="row-label">Run average</span>
+              <div data-slot="average"></div>
+            </div>
+          </div>
+
+          <div class="stage-part">
+            <div class="part-head">
+              <h3>Across frameworks</h3>
+              <div class="segmented" role="group" aria-label="Bar scale" data-control="scale">
+                <button type="button" aria-pressed="true" data-value="share">Share of step</button>
+                <button type="button" aria-pressed="false" data-value="seconds">Seconds per step</button>
+              </div>
+            </div>
+            <div data-slot="frameworks"></div>
+            <div class="legend" data-slot="legend"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="compare-title">
+        <div class="section-head">
+          <div>
+            <h2 id="compare-title">How we compare runs side by side</h2>
+            <p class="note"><b>Animation 3.</b> Two runs from different people on different dates. Their manifests are checked field by field, and only a matching comparability key unlocks the metric comparison.</p>
+          </div>
+        </div>
+
+        <div class="stage" id="compare">
+          <div class="stage-bar">
+            <div class="segmented" role="group" aria-label="Example pair" data-control="pair">
+              <button type="button" aria-pressed="true" data-value="match">Matching pair</button>
+              <button type="button" aria-pressed="false" data-value="mismatch">Mismatched pair</button>
+            </div>
+            <button type="button" class="btn" data-control="replay">Replay</button>
+          </div>
+
+          <div class="compare-cards">
+            <div class="run-card left"><i class="swatch left"></i><b>Run [id]</b><span>Framework A</span><span>[owner] · [March]</span></div>
+            <div class="versus">vs</div>
+            <div class="run-card right"><i class="swatch right"></i><b>Run [id]</b><span>Framework B</span><span>[owner] · [November]</span></div>
+          </div>
+
+          <div class="compare-fields"></div>
+          <p class="verdict" aria-live="polite"></p>
+          <div class="compare-metrics"></div>
+
+          <p class="note">= must match to compare · ≠ blocks the comparison · ~ allowed to differ, shown as context. Source <span class="src">manifest.json</span> and <span class="src">metrics.jsonl</span></p>
+        </div>
+      </section>
+
+      <section class="section box" aria-labelledby="add-run-title">
+        <h3 id="add-run-title">Add your run</h3>
+        <p class="note">How a run gets onto this site. Launch instructions go here once the tracking scripts exist.</p>
+      </section>
+    </section>
+
+    <!-- ============ Run performance ============ -->
+    <section id="run" role="tabpanel" aria-labelledby="tab-run" hidden>
+      <div class="section-head">
+        <div>
+          <h2>Run performance</h2>
+          <p class="note"><b>One run in detail.</b> Pick a run and optionally overlay its baseline.</p>
+        </div>
+      </div>
+
+      <div class="filters">
+        <label>Framework <select><option>A</option><option>B</option><option>C</option><option>D</option></select></label>
+        <label>Run <select><option>[run_id · owner · date]</option></select></label>
+        <label><input type="checkbox"> Overlay baseline</label>
+        <span class="pill status">[running / completed / failed / preempted]</span>
+      </div>
+
+      <div class="run-layout">
+        <aside class="box">
+          <h3>Manifest</h3>
+          <p class="manifest-group">Requested at launch</p>
+          <dl class="fields">
+            <div><dt>Owner</dt><dd></dd></div>
+            <div><dt>Model</dt><dd></dd></div>
+            <div><dt>Starting checkpoint</dt><dd></dd></div>
+            <div><dt>Task / env</dt><dd></dd></div>
+            <div><dt>Algorithm</dt><dd></dd></div>
+            <div><dt>Nodes × GPUs</dt><dd></dd></div>
+            <div><dt>Sync / async</dt><dd></dd></div>
+            <div><dt>Tags</dt><dd></dd></div>
+          </dl>
+          <p class="manifest-group">Recorded on the compute nodes</p>
+          <dl class="fields">
+            <div><dt>Framework commit</dt><dd></dd></div>
+            <div><dt>Container</dt><dd></dd></div>
+            <div><dt>ROCm / torch / vLLM</dt><dd></dd></div>
+            <div><dt>Hardware</dt><dd></dd></div>
+            <div><dt>Cluster</dt><dd></dd></div>
+            <div><dt>Comparability key</dt><dd></dd></div>
+          </dl>
+          <p class="note">Source <span class="src">manifest.json</span></p>
+        </aside>
+
+        <div class="stack">
+          <div>
+            <h3>Where each step's time goes</h3>
+            <div class="placeholder tall"><span>Stacked bar per step: time in each phase</span></div>
+            <div class="legend" data-slot="legend"></div>
+            <p class="note">The headline chart: shows idle time spent waiting on long rollouts or slow sandboxes. Source <span class="src">metrics.jsonl</span></p>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <h3>Generation throughput</h3>
+              <div class="placeholder"><span>Line: tokens/s/GPU vs. step</span></div>
+              <p class="note">Source <span class="src">metrics.jsonl</span></p>
+            </div>
+            <div>
+              <h3>Weight sync</h3>
+              <div class="placeholder"><span>Line: sync time (ms) and bytes vs. step</span></div>
+              <p class="note">Plus policy staleness for async runs. Source <span class="src">metrics.jsonl</span></p>
+            </div>
+          </div>
+
+          <div>
+            <h3>GPU utilization</h3>
+            <div class="placeholder wide"><span>Heatmap: each GPU (rows) over time (columns), phase boundaries overlaid</span></div>
+            <p class="note">Separates rollout GPUs from trainer GPUs when they're split. Source <span class="src">system.jsonl</span></p>
+          </div>
+
+          <div class="grid-3">
+            <div>
+              <h3>CPU utilization</h3>
+              <div class="placeholder"><span>Line per node</span></div>
+              <p class="note">Environment and reward load. <span class="src">system.jsonl</span></p>
+            </div>
+            <div>
+              <h3>Memory</h3>
+              <div class="placeholder"><span>HBM and host RAM</span></div>
+              <p class="note">KV cache vs. trainer. <span class="src">system.jsonl</span></p>
+            </div>
+            <div>
+              <h3>Network</h3>
+              <div class="placeholder"><span>RDMA / Ethernet throughput</span></div>
+              <p class="note">Spikes align with weight sync. <span class="src">system.jsonl</span></p>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <h3>Training signal</h3>
+              <div class="placeholder"><span>Reward, episode length, turns per episode</span></div>
+              <p class="note">Checks that the run is learning, not just fast.</p>
+            </div>
+            <div class="box">
+              <h3>Events</h3>
+              <div class="lines"><span></span><span></span><span></span></div>
+              <p class="note">Timeline of restarts, preemptions, OOMs and errors, with links to logs.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ All frameworks ============ -->
+    <section id="frameworks" role="tabpanel" aria-labelledby="tab-frameworks" hidden>
+      <div class="section-head">
+        <div>
+          <h2>All frameworks</h2>
+          <p class="note"><b>Side-by-side comparison.</b> Only runs that share a comparability key are compared; others are listed but marked exploratory.</p>
+        </div>
+      </div>
+
+      <div class="filters">
+        <label>Comparability key <select><option>[model · checkpoint · task · nodes · algo]</option></select></label>
+        <label>Dates <select><option>Last 30 days</option></select></label>
+        <label>Owner <select><option>Everyone</option></select></label>
+        <label><input type="checkbox"> Include exploratory runs</label>
+      </div>
+
+      <div class="section">
+        <h3>Summary</h3>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Framework</th>
+                <th class="num">Tokens/s/GPU</th>
+                <th class="num">Step time</th>
+                <th class="num">Weight sync share</th>
+                <th class="num">GPU util</th>
+                <th class="num">Completed / total runs</th>
+                <th>Latest baseline</th>
+                <th>Stack</th>
+              </tr>
+            </thead>
+            <tbody data-slot="summary"></tbody>
+          </table>
+        </div>
+        <p class="note">Clicking a row opens that framework's latest baseline in Run performance.</p>
+      </div>
+
+      <div class="section grid-2">
+        <div>
+          <h3>Phase breakdown by framework</h3>
+          <div class="box" data-slot="phase-bars"></div>
+          <div class="legend" data-slot="legend"></div>
+          <p class="note">Share of step time, averaged over each framework's baseline run.</p>
+        </div>
+        <div>
+          <h3>Throughput over time</h3>
+          <div class="placeholder wide"><span>Line per framework: baseline tokens/s/GPU by date</span></div>
+          <p class="note">Markers where the container, ROCm or framework commit changed, so stack changes aren't mistaken for framework changes.</p>
+        </div>
+      </div>
+
+      <div class="section grid-2">
+        <div>
+          <h3>Scaling</h3>
+          <div class="placeholder"><span>Throughput vs. node count, one line per framework</span></div>
+        </div>
+        <div>
+          <h3>Stability</h3>
+          <div class="placeholder"><span>Completed / failed / preempted runs per framework</span></div>
+          <p class="note">Failed runs are kept on purpose.</p>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>All runs</h3>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr><th>Run</th><th>Framework</th><th>Owner</th><th>Date</th><th>Model / task</th><th>Nodes</th><th>Tags</th><th>Status</th><th class="num">Tokens/s/GPU</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>[run_id]</td><td>A</td><td>[owner]</td><td>[date]</td><td>[model / task]</td><td>2</td><td><span class="pill">benchmark</span></td><td>completed</td><td class="num">—</td></tr>
+              <tr><td>[run_id]</td><td>C</td><td>[owner]</td><td>[date]</td><td>[model / task]</td><td>1</td><td><span class="pill">exploratory</span></td><td>failed</td><td class="num">—</td></tr>
+              <tr><td>[run_id]</td><td>B</td><td>[owner]</td><td>[date]</td><td>[model / task]</td><td>2</td><td><span class="pill">benchmark</span></td><td>running</td><td class="num">—</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">Sortable and filterable; every row links to Run performance.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <div class="wrap">Wireframe draft · placeholder data</div>
+  </footer>
+
+</body>
+</html>
